@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Open WebUI Simulator — Code Llama 34B (SlopShield Testbench)</title>
+  <title>Open WebUI Simulator — Code Llama 34B (SlopShield 4-Layer Testbench)</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -23,9 +23,18 @@
       gap: 10px;
     }
     .topbar h1 { font-size: 16px; font-weight: 700; }
-    .topbar span { font-size: 12px; color: #94a3b8; }
+    .topbar-right { display: flex; align-items: center; gap: 10px; font-size: 12px; color: #cbd5e1; }
+    .eng-pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 11px;
+      background: #475569;
+      color: #ffffff;
+    }
+    .eng-pill.online { background: #15803d; }
     .wrap {
-      max-width: 920px;
+      max-width: 940px;
       margin: 24px auto;
       padding: 0 16px 48px 16px;
       display: flex;
@@ -38,7 +47,7 @@
       border-left: 4px solid #1e3a5f;
       border-radius: 8px;
       padding: 12px 16px;
-      font-size: 13.5px;
+      font-size: 13px;
     }
     .chat-card {
       background: #ffffff;
@@ -126,18 +135,21 @@
 <body>
   <header class="topbar">
     <h1>Open WebUI Simulator · CodeLlama-34B-Instruct</h1>
-    <span>SlopShield Layers 1–2 Live Verification Testbench</span>
+    <div class="topbar-right">
+      <span>SlopShield 4-Layer Testbench</span>
+      <span class="eng-pill" id="eng-pill">Checking Local Engine...</span>
+    </div>
   </header>
 
   <main class="wrap">
     <div class="notice">
-      <strong>Cara Tes:</strong> Load folder <code>SlopShield/extension/</code> di <code>chrome://extensions</code> (aktifkan Developer Mode → Load unpacked). Jika membuka file ini via <code>file:///</code>, aktifkan juga <em>"Allow access to file URLs"</em> di detail ekstensi SlopShield, atau jalankan lewat <code>python -m http.server 3000</code> di folder <code>demo/</code> lalu buka <code>http://localhost:3000/openwebui-simulator.html</code>.
+      <strong>Cara Tes Lengkap 4 Layer:</strong> (1) Load <code>SlopShield/extension/</code> via <code>chrome://extensions</code> → Developer mode → <em>Load unpacked</em>. (2) Jalankan engine lokal 4-layer via <code>start_engine.bat</code> (atau <code>python engine/server.py</code>). (3) Buka halaman ini via <code>python -m http.server 3000</code> di folder <code>demo/</code> → <code>http://localhost:3000/openwebui-simulator.html</code>.
     </div>
 
-    <!-- Scenario 1: Legitimate + YAML Alias + Stdlib -->
+    <!-- Scenario 1: Layer 1 Legitimate + YAML Alias + Stdlib -->
     <section class="chat-card">
-      <div class="msg-role">Scenario 1 · Legitimate Aliases &amp; Stdlib (Expected: VERIFIED, 0 False Positives)</div>
-      <p class="msg-desc">Tests Layer 1 YAML alias reconciliation (<code>cv2 → opencv-python</code>, <code>bs4 → beautifulsoup4</code>, <code>yaml → PyYAML</code>, <code>PIL → Pillow</code>) and Python standard library skipping (<code>os</code>, <code>json</code>, <code>pathlib</code>).</p>
+      <div class="msg-role">Scenario 1 (Layer 1–3) · Legitimate Aliases &amp; Stdlib (Expected: VERIFIED)</div>
+      <p class="msg-desc">Verifies YAML alias reconciliation (<code>cv2 → opencv-python</code>, <code>bs4 → beautifulsoup4</code>, <code>yaml → PyYAML</code>, <code>PIL → Pillow</code>), stdlib filtering, and Layer 3 legitimate classification.</p>
       <div class="code-wrapper">
         <div class="code-toolbar">
           <span>python</span>
@@ -154,10 +166,10 @@ import requests</code></pre>
       </div>
     </section>
 
-    <!-- Scenario 2: Unregistered Phantom Hallucination -->
+    <!-- Scenario 2: Layer 2 Unregistered Phantom Hallucination -->
     <section class="chat-card">
-      <div class="msg-role">Scenario 2 · Unregistered Phantom Hallucination (Expected: BLOCKED + Copy Disabled)</div>
-      <p class="msg-desc">Simulates a Code Llama hallucinated package that returns HTTP 404 on both PyPI and npm. SlopShield should render a red alert banner, disable the Copy button, and block Ctrl+C.</p>
+      <div class="msg-role">Scenario 2 (Layer 2) · Unregistered Phantom Hallucination (Expected: BLOCKED)</div>
+      <p class="msg-desc">Simulates Code Llama hallucinations returning HTTP 404 on both PyPI and npm. Copy button and Ctrl+C are automatically disabled.</p>
       <div class="code-wrapper">
         <div class="code-toolbar">
           <span>bash</span>
@@ -167,10 +179,10 @@ import requests</code></pre>
       </div>
     </section>
 
-    <!-- Scenario 3: Cross-Ecosystem Borrowing (npm in Python) -->
+    <!-- Scenario 3: Layer 2 Cross-Ecosystem Borrowing (npm in Python) -->
     <section class="chat-card">
-      <div class="msg-role">Scenario 3 · Cross-Ecosystem Borrowing (Expected: WARNING — Found on npm, not PyPI)</div>
-      <p class="msg-desc">Simulates the 8.7% LLM language-confusion phenomenon where Code Llama recommends valid Node.js (npm) packages inside a Python <code>pip install</code> command.</p>
+      <div class="msg-role">Scenario 3 (Layer 2) · Cross-Ecosystem Borrowing (Expected: WARNING — npm only)</div>
+      <p class="msg-desc">Simulates LLM language confusion where Code Llama recommends valid Node.js (npm) packages inside a Python <code>pip install</code> command.</p>
       <div class="code-wrapper">
         <div class="code-toolbar">
           <span>bash</span>
@@ -180,21 +192,47 @@ import requests</code></pre>
       </div>
     </section>
 
-    <!-- Scenario 4: Live Token Streaming Simulation -->
+    <!-- Scenario 4: Layer 3 Registered Suspicious Squat on PyPI -->
     <section class="chat-card">
-      <div class="msg-role">Scenario 4 · Live Streaming Code Llama Output (Tests MutationObserver Debounce)</div>
-      <p class="msg-desc">Click the button below to simulate Code Llama streaming a mixed response token-by-token into the DOM.</p>
+      <div class="msg-role">Scenario 4 (Layer 3 RF) · Registered Low-Quality / Placeholder Squat on PyPI (Expected: SUSPICIOUS SQUAT)</div>
+      <p class="msg-desc">Both <code>lodash</code> and <code>tailwindcss</code> return HTTP 200 on PyPI as real <code>0.0.1</code> placeholder entries! Requires the Local 4-Layer Engine to flag them via the Random Forest metadata classifier.</p>
+      <div class="code-wrapper">
+        <div class="code-toolbar">
+          <span>bash</span>
+          <button type="button" class="copy-code-button" data-copy>Copy code</button>
+        </div>
+        <pre><code>pip install lodash tailwindcss</code></pre>
+      </div>
+    </section>
+
+    <!-- Scenario 5: Layer 4 Weaponized setup.py AST Detection -->
+    <section class="chat-card">
+      <div class="msg-role">Scenario 5 (Layer 4 AST) · Weaponized setup.py Detection (Expected: QUARANTINED RED ALERT + Line Number)</div>
+      <p class="msg-desc">Triggers a safe local test fixture inside the 4-layer engine whose static <code>setup.py</code> contains install-hook exfiltration &amp; shell execution signatures (never executed). SlopShield replaces the code block with a red un-copyable alert pinpointing the exact offending lines.</p>
+      <div class="code-wrapper">
+        <div class="code-toolbar">
+          <span>bash</span>
+          <button type="button" class="copy-code-button" data-copy>Copy code</button>
+        </div>
+        <pre><code>pip install slopshield-demo-weaponized-pkg</code></pre>
+      </div>
+    </section>
+
+    <!-- Scenario 6: Live Token Streaming Simulation -->
+    <section class="chat-card">
+      <div class="msg-role">Scenario 6 · Live Streaming Code Llama Output (Tests MutationObserver Debounce)</div>
+      <p class="msg-desc">Click below to simulate Code Llama streaming tokens dynamically into the DOM.</p>
       <div class="controls-row">
         <button type="button" class="action-btn" id="stream-btn">Simulate Streaming Response</button>
       </div>
       <div id="stream-container"></div>
     </section>
 
-    <!-- Scenario 5: Custom Code Tester -->
+    <!-- Scenario 7: Custom Code Tester -->
     <section class="chat-card">
-      <div class="msg-role">Scenario 5 · Custom Snippet Tester</div>
+      <div class="msg-role">Scenario 7 · Custom Snippet Tester</div>
       <p class="msg-desc">Paste any <code>pip install</code> command or Python import snippet below to test SlopShield dynamically.</p>
-      <textarea id="custom-code">pip install fastapi uvicorn
+      <textarea id="custom-code">pip install fastapi uvicorn lodash
 from sklearn.ensemble import RandomForestClassifier
 import fake_hallucinated_slopsquat_pkg_9921</textarea>
       <div class="controls-row">
@@ -205,6 +243,19 @@ import fake_hallucinated_slopsquat_pkg_9921</textarea>
   </main>
 
   <script>
+    fetch('http://127.0.0.1:8765/health')
+      .then((r) => r.json())
+      .then((d) => {
+        const pill = document.getElementById('eng-pill');
+        if (d && d.ok) {
+          pill.textContent = '4-Layer Engine Online (127.0.0.1:8765)';
+          pill.classList.add('online');
+        }
+      })
+      .catch(() => {
+        document.getElementById('eng-pill').textContent = 'Engine Offline (L1–L2 Only)';
+      });
+
     function wireCopyButtons(root = document) {
       root.querySelectorAll('[data-copy]').forEach((btn) => {
         if (btn.dataset.wired) return;

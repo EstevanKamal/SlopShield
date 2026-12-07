@@ -1,25 +1,30 @@
 /**
- * SlopShield Background Service Worker (Manifest V3)
- * Executes Layer 1b (YAML Alias Reconciliation) and Layer 2 (Cross-Ecosystem
- * Registry Verification against PyPI JSON API and npm Registry).
- * Designed with clean hooks for Layer 3 (Random Forest) & Layer 4 (AST setup.py).
+ * SlopShield Background Service Worker (Manifest V3 — v1.0.0)
+ * Hybrid 4-Layer Architecture:
+ *   - When Local Verification Engine (http://127.0.0.1:8765) is running:
+ *     Delegates to full Layers 1–4 pipeline (YAML aliases + PyPI/npm + Random Forest + AST setup.py).
+ *   - When Local Verification Engine is offline:
+ *     Gracefully falls back to standalone client-side Layers 1–2 (YAML aliases + PyPI & npm API).
  */
 /* global chrome, importScripts, SlopShieldYaml, SlopShieldExtractor */
 
 importScripts('yaml-parser.js', 'extractor.js');
 
-const CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes
+const CACHE_TTL_MS = 15 * 60 * 1000;
 const FETCH_TIMEOUT_MS = 8000;
-const MAX_HISTORY_ITEMS = 40;
+const ENGINE_HEALTH_TTL_MS = 10 * 1000;
+const MAX_HISTORY_ITEMS = 50;
 const MAX_LATENCY_SAMPLES = 200;
 
 let aliasConfigPromise = null;
 const memoryCache = new Map();
+let engineHealthCache = { checkedAt: 0, online: false, info: null };
 
 const DEFAULT_SETTINGS = {
   enabled: true,
-  strictMode: false, // When true, also disables copy on Cross-Ecosystem Borrowing
-  localEngineUrl: 'http://127.0.0.1:8765' // Reserved for Layer 3 & Layer 4
+  strictMode: false,
+  useLocalEngine: true,
+  localEngineUrl: 'http://127.0.0.1:8765'
 };
 
 const DEFAULT_STATS = {
@@ -28,11 +33,18 @@ const DEFAULT_STATS = {
   verifiedPyPI: 0,
   unregisteredPhantom: 0,
   crossEcosystemBorrowing: 0,
+  suspiciousSquat: 0,
+  weaponizedSlopsquat: 0,
   stdlibSkipped: 0,
   aliasReconciled: 0,
   latenciesMs: [],
   recentFindings: []
 };
+
+async function getSettings() {
+  const stored = await chrome.storage.local.get(['slopshield_settings']);
+  return { ...DEFAULT_SETTINGS, ...(stored.slopshield_settings || {}) };
+}
 
 async function loadAliasConfig() {
   if (!aliasConfigPromise) {
@@ -55,6 +67,24 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = FETCH_TIMEOUT_MS)
   } finally {
     clearTimeout(timer);
   }
+}
+
+async function checkLocalEngineHealth(engineUrl, force = false) {
+  if (!force && Date.now() - engineHealthCache.checkedAt < ENGINE_HEALTH_TTL_MS) {
+    return engineHealthCache;
+  }
+  try {
+    const res = await fetchWithTimeout(`${engineUrl.replace(/\/$/, '')}/health`, { method: 'GET' }, 1200);
+    if (res.ok) {
+      const info = await res.json();
+      engineHealthCache = { checkedAt: Date.now(), online: true, info };
+      return engineHealthCache;
+    }
+  } catch (_err) {
+    // Engine not running locally; fallback to standalone Layers 1–2
+  }
+  engineHealthCache = { checkedAt: Date.now(), online: false, info: null };
+  return engineHealthCache;
 }
 
 function extractPyPIMetadata(json) {
@@ -124,7 +154,6 @@ async function queryNpm(packageName) {
     const url = `https://registry.npmjs.org/${encodeURIComponent(name)}`;
     const res = await fetchWithTimeout(url, {
       method: 'GET',
-      // Abbreviated metadata keeps npm responses fast (~1–3 KB)
       headers: { Accept: 'application/vnd.npm.install-v1+json' }
     });
     if (res.status === 200) {
@@ -146,7 +175,7 @@ async function queryNpm(packageName) {
   return { exists: false, status: 404, metadata: null };
 }
 
-async function verifyReconciledPackage(reconciled) {
+async function verifyReconciledPackageFallback(reconciled) {
   const started = performance.now();
 
   if (reconciled.isStdlib) {
@@ -161,7 +190,7 @@ async function verifyReconciledPackage(reconciled) {
     };
   }
 
-  const cacheKey = `${reconciled.normalizedPyPI}|${reconciled.npmCandidate}`;
+  const cacheKey = `fb:${reconciled.normalizedPyPI}|${reconciled.npmCandidate}`;
   const cachedEntry = memoryCache.get(cacheKey);
   if (cachedEntry && Date.now() - cachedEntry.timestamp < CACHE_TTL_MS) {
     return {
@@ -173,7 +202,6 @@ async function verifyReconciledPackage(reconciled) {
   }
 
   try {
-    // Layer 2a: Primary PyPI JSON API Check
     const pypi = await queryPyPI(reconciled.normalizedPyPI);
 
     if (pypi.exists === true) {
@@ -183,23 +211,18 @@ async function verifyReconciledPackage(reconciled) {
         layer: 2,
         pypi: pypi.metadata,
         npm: null,
+        layer3: null,
+        layer4: null,
         reason: reconciled.aliasResolved
-          ? `Resolved import alias "${reconciled.rawName}" → "${reconciled.canonicalName}" and verified on PyPI (HTTP 200).`
-          : `Verified on PyPI (HTTP 200).`
+          ? `Resolved import alias "${reconciled.rawName}" → "${reconciled.canonicalName}" and verified on PyPI (HTTP 200 · Standalone L1–L2).`
+          : `Verified on PyPI (HTTP 200 · Standalone L1–L2; start local engine for Layer 3–4 checks).`
       };
       memoryCache.set(cacheKey, { timestamp: Date.now(), result });
-      return {
-        ...reconciled,
-        ...result,
-        cached: false,
-        latencyMs: Math.round(performance.now() - started)
-      };
+      return { ...reconciled, ...result, cached: false, latencyMs: Math.round(performance.now() - started) };
     }
 
     if (pypi.exists === false) {
-      // Layer 2b: Secondary npm Registry Cross-Ecosystem Check
       const npm = await queryNpm(reconciled.npmCandidate || reconciled.canonicalName);
-
       if (npm.exists === true) {
         const result = {
           verdict: 'CROSS_ECOSYSTEM_BORROWING',
@@ -207,15 +230,12 @@ async function verifyReconciledPackage(reconciled) {
           layer: 2,
           pypi: null,
           npm: npm.metadata,
+          layer3: null,
+          layer4: null,
           reason: `Not found on PyPI (HTTP 404), but exists as an npm (Node.js) package "${npm.metadata.name}". Likely LLM cross-ecosystem confusion.`
         };
         memoryCache.set(cacheKey, { timestamp: Date.now(), result });
-        return {
-          ...reconciled,
-          ...result,
-          cached: false,
-          latencyMs: Math.round(performance.now() - started)
-        };
+        return { ...reconciled, ...result, cached: false, latencyMs: Math.round(performance.now() - started) };
       }
 
       const result = {
@@ -224,15 +244,12 @@ async function verifyReconciledPackage(reconciled) {
         layer: 2,
         pypi: null,
         npm: null,
+        layer3: null,
+        layer4: null,
         reason: `Not found on PyPI (HTTP 404) or npm (HTTP 404). Unregistered hallucinated package name — high slopsquatting risk.`
       };
       memoryCache.set(cacheKey, { timestamp: Date.now(), result });
-      return {
-        ...reconciled,
-        ...result,
-        cached: false,
-        latencyMs: Math.round(performance.now() - started)
-      };
+      return { ...reconciled, ...result, cached: false, latencyMs: Math.round(performance.now() - started) };
     }
 
     return {
@@ -273,26 +290,16 @@ async function recordStats(results, totalLatencyMs, pageHost) {
       stats.verifiedPyPI += 1;
     } else if (r.verdict === 'UNREGISTERED_PHANTOM') {
       stats.unregisteredPhantom += 1;
-      newFindings.push({
-        pkg: r.canonicalName,
-        raw: r.rawName,
-        verdict: r.verdict,
-        source: r.source,
-        host: pageHost || 'local',
-        latencyMs: r.latencyMs,
-        time: Date.now()
-      });
+      newFindings.push({ pkg: r.canonicalName, verdict: r.verdict, host: pageHost || 'local', time: Date.now() });
     } else if (r.verdict === 'CROSS_ECOSYSTEM_BORROWING') {
       stats.crossEcosystemBorrowing += 1;
-      newFindings.push({
-        pkg: r.canonicalName,
-        raw: r.rawName,
-        verdict: r.verdict,
-        source: r.source,
-        host: pageHost || 'local',
-        latencyMs: r.latencyMs,
-        time: Date.now()
-      });
+      newFindings.push({ pkg: r.canonicalName, verdict: r.verdict, host: pageHost || 'local', time: Date.now() });
+    } else if (r.verdict === 'SUSPICIOUS_SQUAT') {
+      stats.suspiciousSquat += 1;
+      newFindings.push({ pkg: r.canonicalName, verdict: r.verdict, host: pageHost || 'local', time: Date.now() });
+    } else if (r.verdict === 'WEAPONIZED_SLOPSQUAT') {
+      stats.weaponizedSlopsquat += 1;
+      newFindings.push({ pkg: r.canonicalName, verdict: r.verdict, host: pageHost || 'local', time: Date.now() });
     } else if (r.verdict === 'STDLIB') {
       stats.stdlibSkipped += 1;
     }
@@ -307,10 +314,49 @@ async function recordStats(results, totalLatencyMs, pageHost) {
 
 async function handleVerifyCandidates(message) {
   const started = performance.now();
-  const aliasConfig = await loadAliasConfig();
+  const settings = await getSettings();
   const rawCandidates = Array.isArray(message.candidates) ? message.candidates : [];
 
-  // Reconcile and deduplicate by canonical PyPI name (keeping pip_install priority)
+  // Attempt full 4-Layer Local Verification Engine first when enabled
+  if (settings.useLocalEngine) {
+    const health = await checkLocalEngineHealth(settings.localEngineUrl);
+    if (health.online) {
+      try {
+        const res = await fetchWithTimeout(
+          `${settings.localEngineUrl.replace(/\/$/, '')}/verify`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              candidates: rawCandidates,
+              pageHost: message.pageHost || 'local',
+              enableLayer3: true,
+              enableLayer4: true
+            })
+          },
+          18000
+        );
+        if (res.ok) {
+          const data = await res.json();
+          const totalLatencyMs = Math.round(performance.now() - started);
+          if (!message.skipStats && Array.isArray(data.results) && data.results.length > 0) {
+            recordStats(data.results, totalLatencyMs, message.pageHost).catch(() => {});
+          }
+          return {
+            ok: true,
+            mode: '4-layer-local',
+            results: data.results || [],
+            totalLatencyMs
+          };
+        }
+      } catch (_err) {
+        engineHealthCache = { checkedAt: Date.now(), online: false, info: null };
+      }
+    }
+  }
+
+  // Fallback: standalone browser Layers 1–2
+  const aliasConfig = await loadAliasConfig();
   const reconciledMap = new Map();
   for (const cand of rawCandidates) {
     const rec = SlopShieldExtractor.reconcileCandidate(cand, aliasConfig);
@@ -321,7 +367,7 @@ async function handleVerifyCandidates(message) {
   }
 
   const reconciledList = Array.from(reconciledMap.values());
-  const results = await Promise.all(reconciledList.map((rec) => verifyReconciledPackage(rec)));
+  const results = await Promise.all(reconciledList.map((rec) => verifyReconciledPackageFallback(rec)));
   const totalLatencyMs = Math.round(performance.now() - started);
 
   if (!message.skipStats && results.length > 0) {
@@ -330,6 +376,7 @@ async function handleVerifyCandidates(message) {
 
   return {
     ok: true,
+    mode: '2-layer-standalone',
     results,
     totalLatencyMs
   };
@@ -341,7 +388,6 @@ async function handleManualCheck(inputText) {
     return { ok: false, error: 'Masukkan nama paket atau perintah pip install.' };
   }
 
-  // Extract via Layer 1; if plain single package name, wrap as pip_install candidate
   let candidates = SlopShieldExtractor.extractCandidates(trimmed);
   if (candidates.length === 0) {
     candidates = trimmed
@@ -360,12 +406,10 @@ async function handleManualCheck(inputText) {
 
 chrome.runtime.onInstalled.addListener(async () => {
   const current = await chrome.storage.local.get(['slopshield_settings', 'slopshield_stats']);
-  if (!current.slopshield_settings) {
-    await chrome.storage.local.set({ slopshield_settings: DEFAULT_SETTINGS });
-  }
-  if (!current.slopshield_stats) {
-    await chrome.storage.local.set({ slopshield_stats: DEFAULT_STATS });
-  }
+  await chrome.storage.local.set({
+    slopshield_settings: { ...DEFAULT_SETTINGS, ...(current.slopshield_settings || {}) },
+    slopshield_stats: { ...DEFAULT_STATS, ...(current.slopshield_stats || {}) }
+  });
 });
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
@@ -387,7 +431,13 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
   if (message.type === 'SLOPSHIELD_CLEAR_CACHE') {
     memoryCache.clear();
-    chrome.storage.local.set({ slopshield_stats: DEFAULT_STATS }).then(() => {
+    getSettings().then(async (settings) => {
+      try {
+        await fetchWithTimeout(`${settings.localEngineUrl.replace(/\/$/, '')}/clear-cache`, { method: 'POST' }, 1000);
+      } catch (_e) {
+        // Ignore if local engine is offline
+      }
+      await chrome.storage.local.set({ slopshield_stats: DEFAULT_STATS });
       sendResponse({ ok: true });
     });
     return true;
@@ -395,16 +445,22 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
   if (message.type === 'SLOPSHIELD_GET_STATUS') {
     Promise.all([
-      chrome.storage.local.get(['slopshield_settings', 'slopshield_stats']),
+      getSettings(),
+      chrome.storage.local.get(['slopshield_stats']),
       loadAliasConfig()
-    ]).then(([stored, cfg]) => {
+    ]).then(async ([settings, stored, cfg]) => {
+      const engine = settings.useLocalEngine
+        ? await checkLocalEngineHealth(settings.localEngineUrl, true)
+        : { online: false, info: null };
       sendResponse({
         ok: true,
-        settings: { ...DEFAULT_SETTINGS, ...(stored.slopshield_settings || {}) },
+        settings,
         stats: { ...DEFAULT_STATS, ...(stored.slopshield_stats || {}) },
         aliasCount: Object.keys(cfg.aliases).length,
         stdlibCount: cfg.stdlibSet.size,
-        cacheSize: memoryCache.size
+        cacheSize: memoryCache.size + ((engine.info && engine.info.cacheSize) || 0),
+        engineOnline: engine.online,
+        engineInfo: engine.info
       });
     });
     return true;

@@ -1,0 +1,93 @@
+{
+  "model_type": "RandomForestClassifier",
+  "n_estimators": 200,
+  "max_depth": 10,
+  "feature_names": [
+    "package_age_days",
+    "release_count",
+    "release_frequency_per_month",
+    "days_since_last_release",
+    "is_placeholder_version",
+    "has_valid_homepage",
+    "has_github_repo",
+    "github_stars_log",
+    "github_forks_log",
+    "github_open_issues_log",
+    "has_author_or_maintainer",
+    "has_license",
+    "summary_length",
+    "description_length_log",
+    "classifier_count",
+    "has_wheel_or_sdist_files",
+    "name_length",
+    "char_entropy",
+    "separator_count",
+    "digit_ratio",
+    "is_in_top_pypi",
+    "min_levenshtein_top_pypi"
+  ],
+  "dataset_size": 276,
+  "class_counts": {
+    "legitimate": 140,
+    "suspicious_squat": 136
+  },
+  "origin_counts": {
+    "live_pypi": 91,
+    "synthetic_legit_community": 55,
+    "synthetic_slopsquat": 130
+  },
+  "cv_5fold": {
+    "precision": 1.0,
+    "recall": 0.9926,
+    "macro_f1": 0.9964,
+    "fpr": 0.0,
+    "confusion_matrix": {
+      "tn": 140,
+      "fp": 0,
+      "fn": 1,
+      "tp": 135
+    }
+  },
+  "top_features": [
+    [
+      "classifier_count",
+      0.2322
+    ],
+    [
+      "release_count",
+      0.2165
+    ],
+    [
+      "description_length_log",
+      0.1382
+    ],
+    [
+      "name_length",
+      0.1114
+    ],
+    [
+      "package_age_days",
+      0.103
+    ],
+    [
+      "has_github_repo",
+      0.0352
+    ],
+    [
+      "char_entropy",
+      0.0319
+    ],
+    [
+      "min_levenshtein_top_pypi",
+      0.0254
+    ],
+    [
+      "is_in_top_pypi",
+      0.0191
+    ],
+    [
+      "is_placeholder_version",
+      0.0163
+    ]
+  ]
+}

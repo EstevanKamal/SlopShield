@@ -2,15 +2,15 @@
   "manifest_version": 3,
   "name": "SlopShield — AI Slopsquatting Detector",
   "short_name": "SlopShield",
-  "version": "0.2.0",
-  "description": "Client-side verification extension that detects hallucinated packages and cross-ecosystem borrowing in AI-generated code (Layers 1–2 MVP).",
+  "version": "1.0.0",
+  "description": "4-layer client-side verification extension that detects package hallucinations, registered slopsquats (Random Forest), and malicious setup.py manifests (static AST) in AI-generated code.",
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
   },
   "action": {
-    "default_title": "SlopShield — Slopsquatting Detector",
+    "default_title": "SlopShield — 4-Layer Slopsquatting Detector",
     "default_popup": "popup/popup.html",
     "default_icon": {
       "16": "icons/icon16.png",

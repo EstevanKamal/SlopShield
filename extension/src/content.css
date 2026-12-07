@@ -1,4 +1,4 @@
-/* SlopShield — Client-Side Verification Banner & Copy-Blocking Styles */
+/* SlopShield v1.0.0 — 4-Layer Verification Banner & Copy-Blocking Styles */
 
 .slopshield-banner {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
@@ -12,6 +12,7 @@
   background: #f8fafc;
   color: #0f172a;
   box-sizing: border-box;
+  user-select: none;
 }
 
 .slopshield-banner * {
@@ -36,9 +37,22 @@
   color: #78350f;
 }
 
+.slopshield-state-squat {
+  background: #fff7ed;
+  border-color: #fb923c;
+  color: #7c2d12;
+}
+
 .slopshield-state-danger {
   background: #fef2f2;
   border-color: #f87171;
+  color: #7f1d1d;
+}
+
+.slopshield-state-critical {
+  background: #fef2f2;
+  border: 2px solid #b91c1c;
+  border-radius: 8px;
   color: #7f1d1d;
 }
 
@@ -79,30 +93,13 @@
   text-transform: uppercase;
 }
 
-.slopshield-badge-scan {
-  background: #1d4ed8;
-  color: #ffffff;
-}
-
-.slopshield-badge-safe {
-  background: #15803d;
-  color: #ffffff;
-}
-
-.slopshield-badge-warning {
-  background: #b45309;
-  color: #ffffff;
-}
-
-.slopshield-badge-danger {
-  background: #b91c1c;
-  color: #ffffff;
-}
-
-.slopshield-badge-unknown {
-  background: #475569;
-  color: #ffffff;
-}
+.slopshield-badge-scan { background: #1d4ed8; color: #ffffff; }
+.slopshield-badge-safe { background: #15803d; color: #ffffff; }
+.slopshield-badge-warning { background: #b45309; color: #ffffff; }
+.slopshield-badge-squat { background: #c2410c; color: #ffffff; }
+.slopshield-badge-danger { background: #b91c1c; color: #ffffff; }
+.slopshield-badge-critical { background: #7f1d1d; color: #ffffff; }
+.slopshield-badge-unknown { background: #475569; color: #ffffff; }
 
 .slopshield-headline {
   font-weight: 600;
@@ -143,6 +140,45 @@
   background: #7f1d1d;
 }
 
+/* Layer 4 Weaponized setup.py callout */
+.slopshield-l4-callout {
+  margin-top: 8px;
+  background: #991b1b;
+  color: #ffffff;
+  border-radius: 6px;
+  padding: 9px 11px;
+}
+
+.slopshield-l4-title {
+  font-weight: 700;
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+
+.slopshield-l4-hit {
+  background: rgba(0, 0, 0, 0.25);
+  border-left: 3px solid #fca5a5;
+  border-radius: 4px;
+  padding: 5px 8px;
+  margin-top: 5px;
+}
+
+.slopshield-l4-loc {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fecaca;
+}
+
+.slopshield-l4-snippet {
+  display: block;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  color: #ffffff;
+  margin-top: 2px;
+  word-break: break-all;
+}
+
 .slopshield-pills {
   display: flex;
   flex-wrap: wrap;
@@ -161,35 +197,13 @@
   border: 1px solid transparent;
 }
 
-.slopshield-pill-verified_pypi {
-  background: #dcfce7;
-  border-color: #86efac;
-  color: #166534;
-}
-
-.slopshield-pill-unregistered_phantom {
-  background: #fee2e2;
-  border-color: #f87171;
-  color: #991b1b;
-}
-
-.slopshield-pill-cross_ecosystem_borrowing {
-  background: #fef3c7;
-  border-color: #fbbf24;
-  color: #92400e;
-}
-
-.slopshield-pill-stdlib {
-  background: #e2e8f0;
-  border-color: #cbd5e1;
-  color: #334155;
-}
-
-.slopshield-pill-check_error {
-  background: #e2e8f0;
-  border-color: #94a3b8;
-  color: #475569;
-}
+.slopshield-pill-verified_pypi { background: #dcfce7; border-color: #86efac; color: #166534; }
+.slopshield-pill-weaponized_slopsquat { background: #7f1d1d; border-color: #450a0a; color: #ffffff; }
+.slopshield-pill-suspicious_squat { background: #ffedd5; border-color: #fb923c; color: #9a3412; }
+.slopshield-pill-unregistered_phantom { background: #fee2e2; border-color: #f87171; color: #991b1b; }
+.slopshield-pill-cross_ecosystem_borrowing { background: #fef3c7; border-color: #fbbf24; color: #92400e; }
+.slopshield-pill-stdlib { background: #e2e8f0; border-color: #cbd5e1; color: #334155; }
+.slopshield-pill-check_error { background: #e2e8f0; border-color: #94a3b8; color: #475569; }
 
 .slopshield-details {
   margin-top: 8px;
@@ -205,7 +219,7 @@
 }
 
 .slopshield-detail-item {
-  background: rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.78);
   border: 1px solid rgba(15, 23, 42, 0.1);
   border-radius: 6px;
   padding: 6px 9px;
@@ -226,12 +240,19 @@
 
 .slopshield-detail-meta {
   font-size: 11px;
-  opacity: 0.7;
+  opacity: 0.72;
 }
 
 .slopshield-detail-reason {
   font-size: 12px;
   margin-top: 2px;
+}
+
+.slopshield-detail-signals {
+  font-size: 11px;
+  color: #9a3412;
+  margin-top: 3px;
+  font-weight: 600;
 }
 
 .slopshield-detail-links {
@@ -244,7 +265,7 @@
   text-decoration: underline;
 }
 
-/* Active copy-blocking visual cues on dangerous <pre> blocks */
+/* Active copy-blocking & Layer 4 quarantine */
 pre.slopshield-blocked-pre {
   border: 2px solid #dc2626 !important;
   border-top-left-radius: 0 !important;
@@ -252,6 +273,10 @@ pre.slopshield-blocked-pre {
   user-select: none !important;
   -webkit-user-select: none !important;
   position: relative;
+}
+
+pre.slopshield-weaponized-hidden {
+  display: none !important;
 }
 
 button.slopshield-disabled-copy {

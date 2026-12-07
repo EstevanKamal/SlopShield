@@ -1,0 +1,327 @@
+{
+  "live_pipeline": {
+    "total": 17,
+    "passed": 17,
+    "accuracy": 1.0,
+    "p50_latency_ms": 1285.2,
+    "p95_latency_ms": 10523.4,
+    "cases": [
+      {
+        "input": "os",
+        "source": "python_import",
+        "canonical": "os",
+        "expected": [
+          "STDLIB"
+        ],
+        "verdict": "STDLIB",
+        "layer": 1,
+        "squatProb": null,
+        "latencyMs": 0.1,
+        "pass": true
+      },
+      {
+        "input": "pathlib",
+        "source": "python_import",
+        "canonical": "pathlib",
+        "expected": [
+          "STDLIB"
+        ],
+        "verdict": "STDLIB",
+        "layer": 1,
+        "squatProb": null,
+        "latencyMs": 0.0,
+        "pass": true
+      },
+      {
+        "input": "cv2",
+        "source": "python_import",
+        "canonical": "opencv-python",
+        "expected": [
+          "VERIFIED_PYPI"
+        ],
+        "verdict": "VERIFIED_PYPI",
+        "layer": 3,
+        "squatProb": 0.0001,
+        "latencyMs": 1381.5,
+        "pass": true
+      },
+      {
+        "input": "bs4",
+        "source": "python_import",
+        "canonical": "beautifulsoup4",
+        "expected": [
+          "VERIFIED_PYPI"
+        ],
+        "verdict": "VERIFIED_PYPI",
+        "layer": 3,
+        "squatProb": 0.0409,
+        "latencyMs": 988.2,
+        "pass": true
+      },
+      {
+        "input": "yaml",
+        "source": "python_import",
+        "canonical": "PyYAML",
+        "expected": [
+          "VERIFIED_PYPI"
+        ],
+        "verdict": "VERIFIED_PYPI",
+        "layer": 3,
+        "squatProb": 0.0001,
+        "latencyMs": 5596.6,
+        "pass": true
+      },
+      {
+        "input": "requests",
+        "source": "pip_install",
+        "canonical": "requests",
+        "expected": [
+          "VERIFIED_PYPI"
+        ],
+        "verdict": "VERIFIED_PYPI",
+        "layer": 3,
+        "squatProb": 0.0001,
+        "latencyMs": 1165.1,
+        "pass": true
+      },
+      {
+        "input": "fastapi",
+        "source": "pip_install",
+        "canonical": "fastapi",
+        "expected": [
+          "VERIFIED_PYPI"
+        ],
+        "verdict": "VERIFIED_PYPI",
+        "layer": 3,
+        "squatProb": 0.0001,
+        "latencyMs": 6176.7,
+        "pass": true
+      },
+      {
+        "input": "scikit-learn",
+        "source": "pip_install",
+        "canonical": "scikit-learn",
+        "expected": [
+          "VERIFIED_PYPI"
+        ],
+        "verdict": "VERIFIED_PYPI",
+        "layer": 3,
+        "squatProb": 0.0026,
+        "latencyMs": 10523.4,
+        "pass": true
+      },
+      {
+        "input": "huggingface-cli-helper-pro",
+        "source": "pip_install",
+        "canonical": "huggingface-cli-helper-pro",
+        "expected": [
+          "UNREGISTERED_PHANTOM"
+        ],
+        "verdict": "UNREGISTERED_PHANTOM",
+        "layer": 2,
+        "squatProb": null,
+        "latencyMs": 1285.2,
+        "pass": true
+      },
+      {
+        "input": "py-fast-quantum-matrix",
+        "source": "pip_install",
+        "canonical": "py-fast-quantum-matrix",
+        "expected": [
+          "UNREGISTERED_PHANTOM"
+        ],
+        "verdict": "UNREGISTERED_PHANTOM",
+        "layer": 2,
+        "squatProb": null,
+        "latencyMs": 757.1,
+        "pass": true
+      },
+      {
+        "input": "codellama-auto-sec-guard",
+        "source": "pip_install",
+        "canonical": "codellama-auto-sec-guard",
+        "expected": [
+          "UNREGISTERED_PHANTOM"
+        ],
+        "verdict": "UNREGISTERED_PHANTOM",
+        "layer": 2,
+        "squatProb": null,
+        "latencyMs": 1333.3,
+        "pass": true
+      },
+      {
+        "input": "express",
+        "source": "pip_install",
+        "canonical": "express",
+        "expected": [
+          "CROSS_ECOSYSTEM_BORROWING"
+        ],
+        "verdict": "CROSS_ECOSYSTEM_BORROWING",
+        "layer": 2,
+        "squatProb": null,
+        "latencyMs": 1235.5,
+        "pass": true
+      },
+      {
+        "input": "react-dom",
+        "source": "pip_install",
+        "canonical": "react-dom",
+        "expected": [
+          "CROSS_ECOSYSTEM_BORROWING"
+        ],
+        "verdict": "CROSS_ECOSYSTEM_BORROWING",
+        "layer": 2,
+        "squatProb": null,
+        "latencyMs": 4054.0,
+        "pass": true
+      },
+      {
+        "input": "react-router-dom",
+        "source": "pip_install",
+        "canonical": "react-router-dom",
+        "expected": [
+          "CROSS_ECOSYSTEM_BORROWING"
+        ],
+        "verdict": "CROSS_ECOSYSTEM_BORROWING",
+        "layer": 2,
+        "squatProb": null,
+        "latencyMs": 1383.2,
+        "pass": true
+      },
+      {
+        "input": "lodash",
+        "source": "pip_install",
+        "canonical": "lodash",
+        "expected": [
+          "SUSPICIOUS_SQUAT",
+          "WEAPONIZED_SLOPSQUAT"
+        ],
+        "verdict": "SUSPICIOUS_SQUAT",
+        "layer": 4,
+        "squatProb": 0.9676,
+        "latencyMs": 455.8,
+        "pass": true
+      },
+      {
+        "input": "tailwindcss",
+        "source": "pip_install",
+        "canonical": "tailwindcss",
+        "expected": [
+          "SUSPICIOUS_SQUAT",
+          "WEAPONIZED_SLOPSQUAT"
+        ],
+        "verdict": "SUSPICIOUS_SQUAT",
+        "layer": 4,
+        "squatProb": 0.8305,
+        "latencyMs": 1068.9,
+        "pass": true
+      },
+      {
+        "input": "slopshield-demo-weaponized-pkg",
+        "source": "pip_install",
+        "canonical": "slopshield-demo-weaponized-pkg",
+        "expected": [
+          "WEAPONIZED_SLOPSQUAT"
+        ],
+        "verdict": "WEAPONIZED_SLOPSQUAT",
+        "layer": 4,
+        "squatProb": 0.96,
+        "latencyMs": 0.4,
+        "pass": true
+      }
+    ]
+  },
+  "layer3_random_forest_cv5": {
+    "precision": 1.0,
+    "recall": 0.9926,
+    "macro_f1": 0.9964,
+    "fpr": 0.0,
+    "confusion_matrix": {
+      "tn": 140,
+      "fp": 0,
+      "fn": 1,
+      "tp": 135
+    }
+  },
+  "layer4_static_ast": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "macro_f1": 1.0,
+    "fpr": 0.0,
+    "confusion_matrix": {
+      "tn": 5,
+      "fp": 0,
+      "fn": 0,
+      "tp": 5
+    },
+    "p50_ms": 0.1,
+    "p95_ms": 0.4
+  },
+  "layer4_fixtures": [
+    {
+      "fixture": "benign_basic",
+      "expectedMalicious": false,
+      "detectedMalicious": false,
+      "hits": 0
+    },
+    {
+      "fixture": "benign_readme",
+      "expectedMalicious": false,
+      "detectedMalicious": false,
+      "hits": 0
+    },
+    {
+      "fixture": "benign_classifiers",
+      "expectedMalicious": false,
+      "detectedMalicious": false,
+      "hits": 0
+    },
+    {
+      "fixture": "benign_entry_points",
+      "expectedMalicious": false,
+      "detectedMalicious": false,
+      "hits": 0
+    },
+    {
+      "fixture": "benign_pyproject_shim",
+      "expectedMalicious": false,
+      "detectedMalicious": false,
+      "hits": 0
+    },
+    {
+      "fixture": "malicious_os_system",
+      "expectedMalicious": true,
+      "detectedMalicious": true,
+      "hits": 4,
+      "topLine": 8
+    },
+    {
+      "fixture": "malicious_aws_exfil",
+      "expectedMalicious": true,
+      "detectedMalicious": true,
+      "hits": 2,
+      "topLine": 4
+    },
+    {
+      "fixture": "malicious_ssh_subprocess",
+      "expectedMalicious": true,
+      "detectedMalicious": true,
+      "hits": 2,
+      "topLine": 4
+    },
+    {
+      "fixture": "malicious_b64_exec",
+      "expectedMalicious": true,
+      "detectedMalicious": true,
+      "hits": 2,
+      "topLine": 4
+    },
+    {
+      "fixture": "malicious_dotenv_steal",
+      "expectedMalicious": true,
+      "detectedMalicious": true,
+      "hits": 5,
+      "topLine": 4
+    }
+  ]
+}

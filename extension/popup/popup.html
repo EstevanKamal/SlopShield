@@ -12,25 +12,38 @@
       <img src="../icons/icon48.png" alt="SlopShield icon" class="brand-icon">
       <div>
         <h1>SlopShield</h1>
-        <p class="subtitle">Layers 1–2 MVP · PyPI &amp; npm Verifier</p>
+        <p class="subtitle" id="header-subtitle">4-Layer Slopsquatting Defense</p>
       </div>
     </div>
     <span class="status-pill" id="status-pill">Active</span>
   </header>
 
   <main class="content">
+    <section class="engine-bar" id="engine-bar">
+      <span class="engine-dot" id="engine-dot"></span>
+      <span id="engine-text">Checking local 4-layer engine...</span>
+    </section>
+
     <section class="card controls">
       <label class="toggle-row">
         <div>
           <span class="toggle-title">Real-time DOM Protection</span>
-          <span class="toggle-desc">Scan code blocks &amp; block copy on phantom packages</span>
+          <span class="toggle-desc">Scan code blocks &amp; block copy on risky packages</span>
         </div>
         <input type="checkbox" id="toggle-enabled" checked>
       </label>
 
       <label class="toggle-row">
         <div>
-          <span class="toggle-title">Strict Mode (Block npm Borrowing)</span>
+          <span class="toggle-title">Use Local 4-Layer Engine (L3 RF + L4 AST)</span>
+          <span class="toggle-desc">Connects to 127.0.0.1:8765; falls back to L1–L2 if offline</span>
+        </div>
+        <input type="checkbox" id="toggle-engine" checked>
+      </label>
+
+      <label class="toggle-row">
+        <div>
+          <span class="toggle-title">Strict Mode (Block npm &amp; Low-Conf Squats)</span>
           <span class="toggle-desc">Also disable copy for cross-ecosystem npm packages</span>
         </div>
         <input type="checkbox" id="toggle-strict">
@@ -43,7 +56,7 @@
         <input
           type="text"
           id="manual-input"
-          placeholder="e.g. pip install express  or  import cv2"
+          placeholder="e.g. pip install lodash  or  import cv2"
           autocomplete="off"
         >
         <button type="submit" id="manual-btn">Check</button>
@@ -54,7 +67,7 @@
     <section class="card">
       <div class="section-head">
         <h2 class="section-title">Telemetry &amp; Latency</h2>
-        <span class="meta-text" id="yaml-meta">Loading YAML...</span>
+        <span class="meta-text" id="yaml-meta">Loading...</span>
       </div>
       <div class="stats-grid">
         <div class="stat-box stat-safe">
@@ -63,20 +76,28 @@
         </div>
         <div class="stat-box stat-danger">
           <span class="stat-val" id="stat-phantom">0</span>
-          <span class="stat-lbl">Phantoms</span>
+          <span class="stat-lbl">Phantoms (L2)</span>
         </div>
         <div class="stat-box stat-warn">
           <span class="stat-val" id="stat-cross">0</span>
-          <span class="stat-lbl">Cross-Eco</span>
+          <span class="stat-lbl">Cross-Eco (L2)</span>
+        </div>
+        <div class="stat-box stat-squat">
+          <span class="stat-val" id="stat-squat">0</span>
+          <span class="stat-lbl">Squats (L3 RF)</span>
+        </div>
+        <div class="stat-box stat-critical">
+          <span class="stat-val" id="stat-weaponized">0</span>
+          <span class="stat-lbl">Weaponized (L4)</span>
         </div>
         <div class="stat-box stat-neutral">
           <span class="stat-val" id="stat-alias">0</span>
-          <span class="stat-lbl">Aliases Mapped</span>
+          <span class="stat-lbl">Aliases (L1)</span>
         </div>
       </div>
       <div class="latency-bar">
-        <span>p50 Latency: <strong id="lat-p50">—</strong></span>
-        <span>p95 Latency: <strong id="lat-p95">—</strong></span>
+        <span>p50: <strong id="lat-p50">—</strong></span>
+        <span>p95: <strong id="lat-p95">—</strong></span>
         <span>Cache: <strong id="cache-count">0</strong></span>
       </div>
     </section>
@@ -87,13 +108,13 @@
         <button type="button" class="link-btn" id="clear-btn">Reset &amp; Clear Cache</button>
       </div>
       <ul id="recent-list" class="recent-list">
-        <li class="empty-item">No hallucinated or cross-ecosystem packages flagged yet.</li>
+        <li class="empty-item">No risky packages flagged yet.</li>
       </ul>
     </section>
   </main>
 
-  <footer class="footer">
-    <span>Layers 3–4 (Random Forest &amp; AST setup.py): Planned</span>
+  <footer class="footer" id="footer-meta">
+    <span>SlopShield v1.0.0 · Chromium Manifest V3</span>
   </footer>
 
   <script src="popup.js"></script>

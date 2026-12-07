@@ -1,8 +1,9 @@
 /**
- * SlopShield Content Script (Layer 1 DOM Observer + Pre-Installation UI Intervention)
- * Watches <pre>/<code> blocks via MutationObserver, debounces streaming LLM output,
- * delegates Layer 1b + Layer 2 verification to the background worker, renders
- * risk badges, and disables copy controls for hallucinated packages.
+ * SlopShield Content Script (v1.0.0 — Layers 1–4 DOM Observer & Intervention)
+ * Watches <pre>/<code> blocks via MutationObserver, debounces streaming output,
+ * displays per-package risk verdicts (Layers 1–4), disables Copy controls for
+ * hallucinations/squats, and replaces Weaponized Slopsquat code blocks with a
+ * red un-copyable alert highlighting the exact malicious line in setup.py.
  */
 /* global chrome, SlopShieldExtractor */
 
@@ -10,11 +11,12 @@
   'use strict';
 
   const STREAM_DEBOUNCE_MS = 650;
-  const BLOCK_STATE = new WeakMap(); // preEl -> { hash, timer, banner, locked, disabledButtons, results }
+  const BLOCK_STATE = new WeakMap();
 
   let currentSettings = {
     enabled: true,
-    strictMode: false
+    strictMode: false,
+    useLocalEngine: true
   };
 
   function simpleHash(str) {
@@ -53,7 +55,6 @@
       }
     }
 
-    // Check inside <pre> itself, immediate parent wrapper, and grandparent wrapper (Open WebUI / ChatGPT / Claude)
     scanContainer(preEl);
     if (preEl.parentElement && preEl.parentElement.querySelectorAll('pre').length === 1) {
       scanContainer(preEl.parentElement);
@@ -66,8 +67,7 @@
     return Array.from(found);
   }
 
-  function setCopyProtection(preEl, state, shouldBlock, reasonText) {
-    // Restore previous button states first
+  function setCopyProtection(preEl, state, shouldBlock, reasonText, hideCodeBlock = false) {
     if (state.disabledButtons && state.disabledButtons.length > 0) {
       for (const entry of state.disabledButtons) {
         entry.btn.disabled = entry.wasDisabled;
@@ -81,10 +81,15 @@
       state.disabledButtons = [];
     }
 
+    preEl.classList.remove('slopshield-weaponized-hidden');
+
     if (shouldBlock) {
       state.locked = true;
       preEl.classList.add('slopshield-blocked-pre');
       preEl.setAttribute('data-slopshield-blocked', 'true');
+      if (hideCodeBlock) {
+        preEl.classList.add('slopshield-weaponized-hidden');
+      }
 
       const copyButtons = findCopyButtons(preEl);
       state.disabledButtons = copyButtons.map((btn) => {
@@ -116,7 +121,6 @@
         ev.stopPropagation();
         if (state.banner) {
           state.banner.classList.remove('slopshield-pulse');
-          // Trigger reflow to replay pulse feedback
           void state.banner.offsetWidth;
           state.banner.classList.add('slopshield-pulse');
         }
@@ -144,7 +148,7 @@
   }
 
   function removeBanner(preEl, state) {
-    setCopyProtection(preEl, state, false, '');
+    setCopyProtection(preEl, state, false, '', false);
     if (state.banner && state.banner.isConnected) {
       state.banner.remove();
     }
@@ -167,14 +171,16 @@
     const left = el('div', 'slopshield-title-group');
     left.appendChild(el('span', 'slopshield-badge slopshield-badge-scan', 'SlopShield'));
     left.appendChild(
-      el('span', 'slopshield-headline', `Checking ${candidateCount} package${candidateCount > 1 ? 's' : ''} against PyPI & npm...`)
+      el('span', 'slopshield-headline', `Verifying ${candidateCount} package${candidateCount > 1 ? 's' : ''} (Layers 1–4)...`)
     );
     row.appendChild(left);
     banner.appendChild(row);
   }
 
-  function renderResultBanner(preEl, state, results, totalLatencyMs) {
+  function renderResultBanner(preEl, state, results, totalLatencyMs, mode) {
+    const weaponized = results.filter((r) => r.verdict === 'WEAPONIZED_SLOPSQUAT');
     const phantoms = results.filter((r) => r.verdict === 'UNREGISTERED_PHANTOM');
+    const squats = results.filter((r) => r.verdict === 'SUSPICIOUS_SQUAT');
     const crossEco = results.filter((r) => r.verdict === 'CROSS_ECOSYSTEM_BORROWING');
     const errors = results.filter((r) => r.verdict === 'CHECK_ERROR');
     const verified = results.filter((r) => r.verdict === 'VERIFIED_PYPI');
@@ -183,17 +189,33 @@
     let overallState = 'safe';
     let headline = `All ${verified.length + stdlib.length} package${verified.length + stdlib.length > 1 ? 's' : ''} verified`;
     let shouldBlock = false;
+    let hideCodeBlock = false;
     let blockReason = '';
 
-    if (phantoms.length > 0) {
+    if (weaponized.length > 0) {
+      overallState = 'critical';
+      headline = `WEAPONIZED SLOPSQUAT BLOCKED: Malicious install-time code detected in setup.py`;
+      shouldBlock = true;
+      hideCodeBlock = true; // Section III.E.3: replace/hide dangerous code block with red un-copyable alert
+      blockReason = `Weaponized setup.py detected (${weaponized.map((p) => p.canonicalName).join(', ')})`;
+    } else if (phantoms.length > 0) {
       overallState = 'danger';
-      headline = `Slopsquatting Risk: ${phantoms.length} unregistered phantom package${phantoms.length > 1 ? 's' : ''} detected — Copy Disabled`;
+      headline = `Slopsquatting Risk: ${phantoms.length} unregistered phantom package${phantoms.length > 1 ? 's' : ''} — Copy Disabled`;
       shouldBlock = true;
       blockReason = `Unregistered phantom package (${phantoms.map((p) => p.canonicalName).join(', ')})`;
+    } else if (squats.length > 0) {
+      overallState = 'squat';
+      const maxProb = Math.max(...squats.map((s) => (s.layer3 && s.layer3.squatProbability) || 0));
+      const highConfidence = maxProb >= 0.7 || currentSettings.strictMode;
+      headline = highConfidence
+        ? `Suspicious Registered Squat (${Math.round(maxProb * 100)}% RF Risk) — Copy Disabled`
+        : `Suspicious Registered Package Warning (${Math.round(maxProb * 100)}% RF Risk)`;
+      shouldBlock = highConfidence;
+      blockReason = `Suspicious registered squat (${squats.map((p) => p.canonicalName).join(', ')})`;
     } else if (crossEco.length > 0) {
       overallState = 'warning';
       headline = currentSettings.strictMode
-        ? `Cross-Ecosystem Borrowing (${crossEco.length} npm package${crossEco.length > 1 ? 's' : ''} in Python) — Copy Disabled (Strict Mode)`
+        ? `Cross-Ecosystem Borrowing (${crossEco.length} npm package${crossEco.length > 1 ? 's' : ''}) — Copy Disabled`
         : `Cross-Ecosystem Borrowing Warning: ${crossEco.length} package${crossEco.length > 1 ? 's' : ''} found on npm, not PyPI`;
       shouldBlock = Boolean(currentSettings.strictMode);
       blockReason = `Cross-ecosystem npm package (${crossEco.map((p) => p.canonicalName).join(', ')})`;
@@ -202,7 +224,7 @@
       headline = `Verification incomplete (${errors.length} network check failed)`;
     }
 
-    setCopyProtection(preEl, state, shouldBlock, blockReason);
+    setCopyProtection(preEl, state, shouldBlock, blockReason, hideCodeBlock);
 
     const banner = getOrCreateBanner(preEl, state);
     banner.className = `slopshield-banner slopshield-state-${overallState}`;
@@ -211,15 +233,16 @@
     // Top summary row
     const topRow = el('div', 'slopshield-row');
     const titleGroup = el('div', 'slopshield-title-group');
-    const shieldLabel = overallState === 'danger'
-      ? 'BLOCKED'
-      : overallState === 'warning'
-        ? 'WARNING'
-        : overallState === 'safe'
-          ? 'VERIFIED'
-          : 'NOTICE';
+    const shieldLabels = {
+      critical: 'L4 WEAPONIZED',
+      danger: 'L2 PHANTOM',
+      squat: 'L3 SQUAT RISK',
+      warning: 'L2 NPM BORROW',
+      safe: mode === '4-layer-local' ? 'VERIFIED (L1–L4)' : 'VERIFIED (L1–L2)',
+      unknown: 'NOTICE'
+    };
 
-    titleGroup.appendChild(el('span', `slopshield-badge slopshield-badge-${overallState}`, `SlopShield · ${shieldLabel}`));
+    titleGroup.appendChild(el('span', `slopshield-badge slopshield-badge-${overallState}`, `SlopShield · ${shieldLabels[overallState]}`));
     titleGroup.appendChild(el('span', 'slopshield-headline', headline));
     topRow.appendChild(titleGroup);
 
@@ -231,16 +254,18 @@
     metaGroup.appendChild(detailsToggle);
 
     if (shouldBlock) {
-      const unlockBtn = el('button', 'slopshield-btn slopshield-btn-override', 'Unlock Copy');
+      const unlockLabel = hideCodeBlock ? 'Inspect Code & Unlock' : 'Unlock Copy';
+      const relockLabel = hideCodeBlock ? 'Hide & Re-lock' : 'Re-lock Copy';
+      const unlockBtn = el('button', 'slopshield-btn slopshield-btn-override', unlockLabel);
       unlockBtn.type = 'button';
       unlockBtn.addEventListener('click', () => {
         if (state.locked) {
-          setCopyProtection(preEl, state, false, '');
-          unlockBtn.textContent = 'Re-lock Copy';
+          setCopyProtection(preEl, state, false, '', false);
+          unlockBtn.textContent = relockLabel;
           banner.classList.add('slopshield-unlocked');
         } else {
-          setCopyProtection(preEl, state, true, blockReason);
-          unlockBtn.textContent = 'Unlock Copy';
+          setCopyProtection(preEl, state, true, blockReason, hideCodeBlock);
+          unlockBtn.textContent = unlockLabel;
           banner.classList.remove('slopshield-unlocked');
         }
       });
@@ -249,6 +274,30 @@
 
     topRow.appendChild(metaGroup);
     banner.appendChild(topRow);
+
+    // Dedicated Layer 4 Red Alert Callout showing exact offending line(s) in setup.py
+    if (weaponized.length > 0) {
+      const alertBox = el('div', 'slopshield-l4-callout');
+      alertBox.appendChild(
+        el(
+          'div',
+          'slopshield-l4-title',
+          'Code block quarantined to break the vibe-coding execution chain. Malicious install-time lines detected via Static AST:'
+        )
+      );
+      for (const pkg of weaponized) {
+        const hits = (pkg.layer4 && pkg.layer4.findings) || [];
+        for (const hit of hits.slice(0, 4)) {
+          const hitLine = el('div', 'slopshield-l4-hit');
+          const loc = el('span', 'slopshield-l4-loc', `${pkg.canonicalName} → ${hit.file}:${hit.line} [${hit.category}]`);
+          const code = el('code', 'slopshield-l4-snippet', hit.snippet || hit.message);
+          hitLine.appendChild(loc);
+          hitLine.appendChild(code);
+          alertBox.appendChild(hitLine);
+        }
+      }
+      banner.appendChild(alertBox);
+    }
 
     // Package pills row
     const pillsRow = el('div', 'slopshield-pills');
@@ -259,6 +308,15 @@
       if (r.verdict === 'VERIFIED_PYPI') {
         icon = '✓';
         tag = r.pypi && r.pypi.version ? ` v${r.pypi.version}` : '';
+      } else if (r.verdict === 'WEAPONIZED_SLOPSQUAT') {
+        icon = '⛔';
+        tag = ' · weaponized setup.py';
+      } else if (r.verdict === 'SUSPICIOUS_SQUAT') {
+        icon = '!';
+        const pct = r.layer3 && typeof r.layer3.squatProbability === 'number'
+          ? Math.round(r.layer3.squatProbability * 100)
+          : '?';
+        tag = ` · ${pct}% RF squat`;
       } else if (r.verdict === 'UNREGISTERED_PHANTOM') {
         icon = '✖';
         tag = ' · 404 PyPI & npm';
@@ -283,9 +341,9 @@
     }
     banner.appendChild(pillsRow);
 
-    // Collapsible details panel (auto-expanded when threats exist)
+    // Collapsible details panel
     const detailsPanel = el('div', 'slopshield-details');
-    const autoOpen = phantoms.length > 0 || crossEco.length > 0;
+    const autoOpen = weaponized.length > 0 || phantoms.length > 0 || squats.length > 0 || crossEco.length > 0;
     detailsPanel.hidden = !autoOpen;
     detailsToggle.textContent = autoOpen ? 'Hide Details' : 'Details';
 
@@ -308,6 +366,12 @@
       );
       item.appendChild(head);
       item.appendChild(el('div', 'slopshield-detail-reason', r.reason || ''));
+
+      if (r.layer3 && Array.isArray(r.layer3.signals) && r.layer3.signals.length > 0) {
+        item.appendChild(
+          el('div', 'slopshield-detail-signals', `Layer 3 Signals: ${r.layer3.signals.join(' · ')}`)
+        );
+      }
 
       if (r.pypi && r.pypi.pypiUrl) {
         const extra = el('div', 'slopshield-detail-links');
@@ -356,9 +420,7 @@
 
     const candidates = SlopShieldExtractor.extractCandidates(codeText);
     if (candidates.length === 0) {
-      if (state.banner) {
-        removeBanner(preEl, state);
-      }
+      if (state.banner) removeBanner(preEl, state);
       state.hash = hash;
       state.results = null;
       return;
@@ -375,13 +437,10 @@
         pageHost: window.location.host || 'local-file'
       },
       (response) => {
-        if (chrome.runtime.lastError || !response || !response.ok) {
-          return;
-        }
-        // Ignore stale response if code block mutated again during fetch
+        if (chrome.runtime.lastError || !response || !response.ok) return;
         if (state.hash !== hash || !preEl.isConnected) return;
         state.results = response.results;
-        renderResultBanner(preEl, state, response.results, response.totalLatencyMs);
+        renderResultBanner(preEl, state, response.results, response.totalLatencyMs, response.mode);
       }
     );
   }
@@ -396,9 +455,7 @@
       BLOCK_STATE.set(preEl, state);
     }
 
-    if (state.timer) {
-      clearTimeout(state.timer);
-    }
+    if (state.timer) clearTimeout(state.timer);
     state.timer = setTimeout(() => {
       state.timer = null;
       evaluateCodeBlock(preEl);
@@ -408,17 +465,13 @@
   function scanAllCodeBlocks(immediate = false) {
     const preBlocks = document.querySelectorAll('pre');
     for (const preEl of preBlocks) {
-      if (immediate) {
-        evaluateCodeBlock(preEl);
-      } else {
-        scheduleCodeBlock(preEl);
-      }
+      if (immediate) evaluateCodeBlock(preEl);
+      else scheduleCodeBlock(preEl);
     }
   }
 
   function clearAllBanners() {
-    const preBlocks = document.querySelectorAll('pre');
-    for (const preEl of preBlocks) {
+    document.querySelectorAll('pre').forEach((preEl) => {
       const state = BLOCK_STATE.get(preEl);
       if (state) {
         if (state.timer) clearTimeout(state.timer);
@@ -426,38 +479,31 @@
         state.hash = null;
         state.results = null;
       }
-    }
+    });
   }
 
   function startObserver() {
     const observer = new MutationObserver((mutations) => {
       if (!currentSettings.enabled) return;
-
       const touchedPres = new Set();
+
       for (const m of mutations) {
         if (m.target && m.target.nodeType === Node.ELEMENT_NODE) {
           if (m.target.closest('.slopshield-banner')) continue;
           const parentPre = m.target.closest('pre');
-          if (parentPre) {
-            touchedPres.add(parentPre);
-          }
+          if (parentPre) touchedPres.add(parentPre);
         } else if (m.target && m.target.nodeType === Node.TEXT_NODE && m.target.parentElement) {
           if (m.target.parentElement.closest('.slopshield-banner')) continue;
           const parentPre = m.target.parentElement.closest('pre');
-          if (parentPre) {
-            touchedPres.add(parentPre);
-          }
+          if (parentPre) touchedPres.add(parentPre);
         }
 
         if (m.addedNodes && m.addedNodes.length > 0) {
           for (const node of m.addedNodes) {
             if (node.nodeType !== Node.ELEMENT_NODE) continue;
             if (node.classList && node.classList.contains('slopshield-banner')) continue;
-            if (node.tagName === 'PRE') {
-              touchedPres.add(node);
-            } else if (node.querySelectorAll) {
-              node.querySelectorAll('pre').forEach((p) => touchedPres.add(p));
-            }
+            if (node.tagName === 'PRE') touchedPres.add(node);
+            else if (node.querySelectorAll) node.querySelectorAll('pre').forEach((p) => touchedPres.add(p));
           }
         }
       }
@@ -490,7 +536,6 @@
     if (!currentSettings.enabled) {
       clearAllBanners();
     } else {
-      // Force re-render with updated strictMode or enabled setting
       document.querySelectorAll('pre').forEach((preEl) => {
         const state = BLOCK_STATE.get(preEl);
         if (state) state.hash = null;

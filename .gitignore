@@ -4,7 +4,7 @@ Thumbs.db
 *.swp
 .vscode/
 
-# Python / Node caches (for upcoming Layers 3–4 backend)
+# Python / Node caches
 __pycache__/
 *.pyc
 .venv/
