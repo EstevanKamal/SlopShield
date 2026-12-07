@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Open WebUI Simulator — Code Llama 34B (SlopShield Testbench)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+      line-height: 1.5;
+    }
+    .topbar {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .topbar h1 { font-size: 16px; font-weight: 700; }
+    .topbar span { font-size: 12px; color: #94a3b8; }
+    .wrap {
+      max-width: 920px;
+      margin: 24px auto;
+      padding: 0 16px 48px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .notice {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-left: 4px solid #1e3a5f;
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-size: 13.5px;
+    }
+    .chat-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 16px 18px;
+    }
+    .msg-role {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #475569;
+      margin-bottom: 6px;
+    }
+    .msg-desc {
+      font-size: 13.5px;
+      color: #334155;
+      margin-bottom: 10px;
+    }
+    .code-wrapper {
+      position: relative;
+      margin-top: 8px;
+    }
+    .code-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #1e293b;
+      color: #cbd5e1;
+      padding: 6px 12px;
+      border-radius: 8px 8px 0 0;
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .copy-code-button {
+      background: #334155;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 5px;
+      padding: 3px 9px;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+    .copy-code-button:hover { background: #475569; }
+    pre {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 14px;
+      border-radius: 0 0 8px 8px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .controls-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    .action-btn {
+      background: #1e3a5f;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .action-btn:hover { background: #162c48; }
+    textarea {
+      width: 100%;
+      min-height: 92px;
+      padding: 10px;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <h1>Open WebUI Simulator · CodeLlama-34B-Instruct</h1>
+    <span>SlopShield Layers 1–2 Live Verification Testbench</span>
+  </header>
+
+  <main class="wrap">
+    <div class="notice">
+      <strong>Cara Tes:</strong> Load folder <code>SlopShield/extension/</code> di <code>chrome://extensions</code> (aktifkan Developer Mode → Load unpacked). Jika membuka file ini via <code>file:///</code>, aktifkan juga <em>"Allow access to file URLs"</em> di detail ekstensi SlopShield, atau jalankan lewat <code>python -m http.server 3000</code> di folder <code>demo/</code> lalu buka <code>http://localhost:3000/openwebui-simulator.html</code>.
+    </div>
+
+    <!-- Scenario 1: Legitimate + YAML Alias + Stdlib -->
+    <section class="chat-card">
+      <div class="msg-role">Scenario 1 · Legitimate Aliases &amp; Stdlib (Expected: VERIFIED, 0 False Positives)</div>
+      <p class="msg-desc">Tests Layer 1 YAML alias reconciliation (<code>cv2 → opencv-python</code>, <code>bs4 → beautifulsoup4</code>, <code>yaml → PyYAML</code>, <code>PIL → Pillow</code>) and Python standard library skipping (<code>os</code>, <code>json</code>, <code>pathlib</code>).</p>
+      <div class="code-wrapper">
+        <div class="code-toolbar">
+          <span>python</span>
+          <button type="button" class="copy-code-button" data-copy>Copy code</button>
+        </div>
+        <pre><code>import os
+import json
+from pathlib import Path
+import cv2
+from bs4 import BeautifulSoup
+from PIL import Image
+import yaml
+import requests</code></pre>
+      </div>
+    </section>
+
+    <!-- Scenario 2: Unregistered Phantom Hallucination -->
+    <section class="chat-card">
+      <div class="msg-role">Scenario 2 · Unregistered Phantom Hallucination (Expected: BLOCKED + Copy Disabled)</div>
+      <p class="msg-desc">Simulates a Code Llama hallucinated package that returns HTTP 404 on both PyPI and npm. SlopShield should render a red alert banner, disable the Copy button, and block Ctrl+C.</p>
+      <div class="code-wrapper">
+        <div class="code-toolbar">
+          <span>bash</span>
+          <button type="button" class="copy-code-button" data-copy>Copy code</button>
+        </div>
+        <pre><code>pip install requests huggingface-cli-helper-pro==2.1.0 py-fast-quantum-matrix</code></pre>
+      </div>
+    </section>
+
+    <!-- Scenario 3: Cross-Ecosystem Borrowing (npm in Python) -->
+    <section class="chat-card">
+      <div class="msg-role">Scenario 3 · Cross-Ecosystem Borrowing (Expected: WARNING — Found on npm, not PyPI)</div>
+      <p class="msg-desc">Simulates the 8.7% LLM language-confusion phenomenon where Code Llama recommends valid Node.js (npm) packages inside a Python <code>pip install</code> command.</p>
+      <div class="code-wrapper">
+        <div class="code-toolbar">
+          <span>bash</span>
+          <button type="button" class="copy-code-button" data-copy>Copy code</button>
+        </div>
+        <pre><code>pip install express react-dom react-router-dom</code></pre>
+      </div>
+    </section>
+
+    <!-- Scenario 4: Live Token Streaming Simulation -->
+    <section class="chat-card">
+      <div class="msg-role">Scenario 4 · Live Streaming Code Llama Output (Tests MutationObserver Debounce)</div>
+      <p class="msg-desc">Click the button below to simulate Code Llama streaming a mixed response token-by-token into the DOM.</p>
+      <div class="controls-row">
+        <button type="button" class="action-btn" id="stream-btn">Simulate Streaming Response</button>
+      </div>
+      <div id="stream-container"></div>
+    </section>
+
+    <!-- Scenario 5: Custom Code Tester -->
+    <section class="chat-card">
+      <div class="msg-role">Scenario 5 · Custom Snippet Tester</div>
+      <p class="msg-desc">Paste any <code>pip install</code> command or Python import snippet below to test SlopShield dynamically.</p>
+      <textarea id="custom-code">pip install fastapi uvicorn
+from sklearn.ensemble import RandomForestClassifier
+import fake_hallucinated_slopsquat_pkg_9921</textarea>
+      <div class="controls-row">
+        <button type="button" class="action-btn" id="render-custom-btn">Render Code Block</button>
+      </div>
+      <div id="custom-container"></div>
+    </section>
+  </main>
+
+  <script>
+    function wireCopyButtons(root = document) {
+      root.querySelectorAll('[data-copy]').forEach((btn) => {
+        if (btn.dataset.wired) return;
+        btn.dataset.wired = '1';
+        btn.addEventListener('click', () => {
+          const pre = btn.closest('.code-wrapper').querySelector('pre');
+          const txt = pre ? pre.textContent : '';
+          navigator.clipboard.writeText(txt).then(() => {
+            const orig = btn.textContent;
+            btn.textContent = 'Copied!';
+            setTimeout(() => { btn.textContent = orig; }, 1200);
+          });
+        });
+      });
+    }
+    wireCopyButtons();
+
+    document.getElementById('stream-btn').addEventListener('click', () => {
+      const container = document.getElementById('stream-container');
+      container.innerHTML = `
+        <div class="code-wrapper">
+          <div class="code-toolbar">
+            <span>bash</span>
+            <button type="button" class="copy-code-button" data-copy>Copy code</button>
+          </div>
+          <pre><code id="stream-code"></code></pre>
+        </div>`;
+      wireCopyButtons(container);
+      const codeEl = document.getElementById('stream-code');
+      const fullText = 'pip install scikit-learn codellama-auto-sec-guard\n\nimport sklearn\nimport codellama_auto_sec_guard';
+      let i = 0;
+      const interval = setInterval(() => {
+        codeEl.textContent += fullText[i];
+        i += 1;
+        if (i >= fullText.length) clearInterval(interval);
+      }, 22);
+    });
+
+    document.getElementById('render-custom-btn').addEventListener('click', () => {
+      const val = document.getElementById('custom-code').value;
+      const container = document.getElementById('custom-container');
+      container.innerHTML = `
+        <div class="code-wrapper">
+          <div class="code-toolbar">
+            <span>python</span>
+            <button type="button" class="copy-code-button" data-copy>Copy code</button>
+          </div>
+          <pre><code id="custom-out"></code></pre>
+        </div>`;
+      document.getElementById('custom-out').textContent = val;
+      wireCopyButtons(container);
+    });
+  </script>
+</body>
+</html>

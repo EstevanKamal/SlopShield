@@ -1,0 +1,18 @@
+# OS & Editor artifacts
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+
+# Python / Node caches (for upcoming Layers 3–4 backend)
+__pycache__/
+*.pyc
+.venv/
+venv/
+node_modules/
+*.log
+
+# Packaged release archives
+*.zip
+*.crx
+*.pem

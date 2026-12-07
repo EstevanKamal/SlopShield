@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SlopShield</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="header">
+    <div class="brand">
+      <img src="../icons/icon48.png" alt="SlopShield icon" class="brand-icon">
+      <div>
+        <h1>SlopShield</h1>
+        <p class="subtitle">Layers 1–2 MVP · PyPI &amp; npm Verifier</p>
+      </div>
+    </div>
+    <span class="status-pill" id="status-pill">Active</span>
+  </header>
+
+  <main class="content">
+    <section class="card controls">
+      <label class="toggle-row">
+        <div>
+          <span class="toggle-title">Real-time DOM Protection</span>
+          <span class="toggle-desc">Scan code blocks &amp; block copy on phantom packages</span>
+        </div>
+        <input type="checkbox" id="toggle-enabled" checked>
+      </label>
+
+      <label class="toggle-row">
+        <div>
+          <span class="toggle-title">Strict Mode (Block npm Borrowing)</span>
+          <span class="toggle-desc">Also disable copy for cross-ecosystem npm packages</span>
+        </div>
+        <input type="checkbox" id="toggle-strict">
+      </label>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">Manual Quick Check</h2>
+      <form id="manual-form" class="manual-form">
+        <input
+          type="text"
+          id="manual-input"
+          placeholder="e.g. pip install express  or  import cv2"
+          autocomplete="off"
+        >
+        <button type="submit" id="manual-btn">Check</button>
+      </form>
+      <div id="manual-result" class="manual-result" hidden></div>
+    </section>
+
+    <section class="card">
+      <div class="section-head">
+        <h2 class="section-title">Telemetry &amp; Latency</h2>
+        <span class="meta-text" id="yaml-meta">Loading YAML...</span>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-box stat-safe">
+          <span class="stat-val" id="stat-verified">0</span>
+          <span class="stat-lbl">Verified PyPI</span>
+        </div>
+        <div class="stat-box stat-danger">
+          <span class="stat-val" id="stat-phantom">0</span>
+          <span class="stat-lbl">Phantoms</span>
+        </div>
+        <div class="stat-box stat-warn">
+          <span class="stat-val" id="stat-cross">0</span>
+          <span class="stat-lbl">Cross-Eco</span>
+        </div>
+        <div class="stat-box stat-neutral">
+          <span class="stat-val" id="stat-alias">0</span>
+          <span class="stat-lbl">Aliases Mapped</span>
+        </div>
+      </div>
+      <div class="latency-bar">
+        <span>p50 Latency: <strong id="lat-p50">—</strong></span>
+        <span>p95 Latency: <strong id="lat-p95">—</strong></span>
+        <span>Cache: <strong id="cache-count">0</strong></span>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="section-head">
+        <h2 class="section-title">Recent Risk Alerts</h2>
+        <button type="button" class="link-btn" id="clear-btn">Reset &amp; Clear Cache</button>
+      </div>
+      <ul id="recent-list" class="recent-list">
+        <li class="empty-item">No hallucinated or cross-ecosystem packages flagged yet.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>Layers 3–4 (Random Forest &amp; AST setup.py): Planned</span>
+  </footer>
+
+  <script src="popup.js"></script>
+</body>
+</html>
